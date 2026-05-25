@@ -17,7 +17,7 @@ pub mod ports;
 pub use domain::channel::{AdcChannel, RelayChannel};
 pub use domain::command::Command;
 pub use domain::error::ErrorCode;
-pub use domain::frame::{Frame, FrameKind, MAX_PAYLOAD, REQUEST_SYNC, RESPONSE_SYNC};
+pub use domain::frame::{Frame, FrameKind, MAX_FRAME, MAX_PAYLOAD, REQUEST_SYNC, RESPONSE_SYNC};
 pub use domain::gain::AdcGain;
 pub use domain::rate::AdcRate;
 pub use domain::status::DeviceStatus;
