@@ -225,9 +225,16 @@ impl Decoder {
                     FrameKind::Response
                 };
 
-                // Strip ERROR_BIT for command lookup
-                let raw_cmd = self.cmd_byte & !crate::domain::command::ERROR_BIT;
-                let Some(command) = Command::from_u8(raw_cmd) else {
+                // Try raw command byte first, then strip ERROR_BIT for error responses
+                let command = if let Some(cmd) = Command::from_u8(self.cmd_byte) {
+                    cmd
+                } else if kind == FrameKind::Response {
+                    let stripped = self.cmd_byte & !crate::domain::command::ERROR_BIT;
+                    let Some(cmd) = Command::from_u8(stripped) else {
+                        return Some(Err(DecodeError::UnknownCommand));
+                    };
+                    cmd
+                } else {
                     return Some(Err(DecodeError::UnknownCommand));
                 };
 
