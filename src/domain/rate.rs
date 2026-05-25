@@ -15,6 +15,8 @@ pub enum AdcRate {
 }
 
 impl AdcRate {
+    /// Parse a data rate setting. Returns `None` for out-of-range values.
+    #[must_use]
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0 => Some(Self::Sps8),

@@ -19,6 +19,8 @@ pub enum AdcGain {
 }
 
 impl AdcGain {
+    /// Parse a gain setting. Returns `None` for out-of-range values.
+    #[must_use]
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0 => Some(Self::Gain2_3),
@@ -31,8 +33,9 @@ impl AdcGain {
         }
     }
 
-    /// Full-scale voltage for this gain setting.
-    pub fn full_scale_mv(&self) -> u16 {
+    /// Full-scale voltage for this gain setting (in millivolts).
+    #[must_use]
+    pub const fn full_scale_mv(&self) -> u16 {
         match self {
             Self::Gain2_3 => 6144,
             Self::Gain1 => 4096,

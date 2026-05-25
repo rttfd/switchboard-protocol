@@ -10,5 +10,11 @@ repository = "https://github.com/rttfd/switchboard-protocol"
 default = []
 std = []
 
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+expect_used = "deny"
+panic = "deny"
+unwrap_used = "deny"
+
 [dev-dependencies]
 proptest = "1"

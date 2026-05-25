@@ -32,6 +32,7 @@ pub struct Frame {
 
 impl Frame {
     /// Create a new empty frame.
+    #[must_use]
     pub fn new(kind: FrameKind, command: Command) -> Self {
         Self {
             kind,
@@ -42,8 +43,9 @@ impl Frame {
     }
 
     /// Get the payload as a slice.
+    #[must_use]
     pub fn payload(&self) -> &[u8] {
-        &self.payload[..self.payload_len as usize]
+        &self.payload[..usize::from(self.payload_len)]
     }
 
     /// Set payload from a slice. Returns false if too long.
@@ -52,11 +54,15 @@ impl Frame {
             return false;
         }
         self.payload[..data.len()].copy_from_slice(data);
-        self.payload_len = data.len() as u8;
+        // Safety: data.len() <= MAX_PAYLOAD (252) which fits in u8.
+        #[allow(clippy::cast_possible_truncation)]
+        let len = data.len() as u8;
+        self.payload_len = len;
         true
     }
 
     /// True if this is an error response (bit 7 set on CMD).
+    #[must_use]
     pub fn is_error(&self) -> bool {
         self.kind == FrameKind::Response
             && (self.command as u8) & crate::domain::command::ERROR_BIT != 0

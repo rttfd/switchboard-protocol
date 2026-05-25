@@ -7,7 +7,7 @@ use crate::domain::frame::{Frame, FrameKind, MAX_FRAME, MAX_PAYLOAD, REQUEST_SYN
 /// Encoding errors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EncodeError {
-    /// Payload exceeds MAX_PAYLOAD.
+    /// Payload exceeds `MAX_PAYLOAD`.
     PayloadTooLong,
     /// Output buffer too small.
     BufferTooSmall,
@@ -20,17 +20,20 @@ pub enum DecodeError {
     BadCrc,
     /// Unknown command byte.
     UnknownCommand,
-    /// Payload length exceeds MAX_PAYLOAD.
+    /// Payload length exceeds `MAX_PAYLOAD`.
     PayloadTooLong,
 }
 
-/// Encode a frame into a byte buffer.
-///
-/// Returns the number of bytes written.
+/// Stateless frame encoder.
 pub struct Encoder;
 
 impl Encoder {
     /// Encode a request frame.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EncodeError::PayloadTooLong`] if payload exceeds `MAX_PAYLOAD`,
+    /// or [`EncodeError::BufferTooSmall`] if `buf` is too short.
     pub fn encode_request(
         cmd: Command,
         payload: &[u8],
@@ -40,6 +43,11 @@ impl Encoder {
     }
 
     /// Encode a response frame.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EncodeError::PayloadTooLong`] if payload exceeds `MAX_PAYLOAD`,
+    /// or [`EncodeError::BufferTooSmall`] if `buf` is too short.
     pub fn encode_response(
         cmd: Command,
         payload: &[u8],
@@ -48,7 +56,12 @@ impl Encoder {
         Self::encode(RESPONSE_SYNC, cmd, payload, buf)
     }
 
-    /// Encode an error response (sets ERROR_BIT on cmd byte).
+    /// Encode an error response (sets `ERROR_BIT` on cmd byte).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EncodeError::PayloadTooLong`] if payload exceeds `MAX_PAYLOAD`,
+    /// or [`EncodeError::BufferTooSmall`] if `buf` is too short.
     pub fn encode_error(
         cmd: Command,
         payload: &[u8],
@@ -83,7 +96,10 @@ impl Encoder {
 
         buf[0] = sync;
         buf[1] = cmd_byte;
-        buf[2] = payload.len() as u8;
+        // Safety: payload.len() <= MAX_PAYLOAD (252) which fits in u8.
+        #[allow(clippy::cast_possible_truncation)]
+        let len_byte = payload.len() as u8;
+        buf[2] = len_byte;
         buf[3..3 + payload.len()].copy_from_slice(payload);
 
         // CRC over CMD + LEN + PAYLOAD
@@ -129,6 +145,7 @@ pub struct Decoder {
 
 impl Decoder {
     /// Create a new decoder.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             state: DecoderState::Idle,
@@ -167,7 +184,7 @@ impl Decoder {
                 self.len = byte;
                 self.buf[1] = byte;
                 self.pos = 0;
-                if byte as usize > MAX_PAYLOAD {
+                if usize::from(byte) > MAX_PAYLOAD {
                     self.state = DecoderState::Idle;
                     return Some(Err(DecodeError::PayloadTooLong));
                 }
@@ -181,7 +198,7 @@ impl Decoder {
             DecoderState::Payload => {
                 self.buf[2 + self.pos] = byte;
                 self.pos += 1;
-                if self.pos >= self.len as usize {
+                if self.pos >= usize::from(self.len) {
                     self.state = DecoderState::CrcLo;
                 }
                 None
@@ -192,8 +209,8 @@ impl Decoder {
                 None
             }
             DecoderState::CrcHi => {
-                let crc_received = (self.crc_lo as u16) | ((byte as u16) << 8);
-                let data_len = 2 + self.len as usize; // CMD + LEN + PAYLOAD
+                let crc_received = u16::from(self.crc_lo) | (u16::from(byte) << 8);
+                let data_len = 2 + usize::from(self.len); // CMD + LEN + PAYLOAD
                 let crc_computed = crc16(&self.buf[..data_len]);
 
                 self.state = DecoderState::Idle;
@@ -210,13 +227,12 @@ impl Decoder {
 
                 // Strip ERROR_BIT for command lookup
                 let raw_cmd = self.cmd_byte & !crate::domain::command::ERROR_BIT;
-                let command = match Command::from_u8(raw_cmd) {
-                    Some(cmd) => cmd,
-                    None => return Some(Err(DecodeError::UnknownCommand)),
+                let Some(command) = Command::from_u8(raw_cmd) else {
+                    return Some(Err(DecodeError::UnknownCommand));
                 };
 
                 let mut frame = Frame::new(kind, command);
-                let payload_data = &self.buf[2..2 + self.len as usize];
+                let payload_data = &self.buf[2..2 + usize::from(self.len)];
                 frame.set_payload(payload_data);
 
                 Some(Ok(frame))
@@ -232,6 +248,7 @@ impl Default for Decoder {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
     use alloc::vec;

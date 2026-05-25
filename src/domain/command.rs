@@ -21,6 +21,7 @@ pub enum Command {
 
 impl Command {
     /// Parse a command byte. Returns `None` for unknown commands.
+    #[must_use]
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0x01 => Some(Self::Ping),

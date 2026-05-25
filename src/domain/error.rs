@@ -16,6 +16,8 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
+    /// Parse an error code byte. Returns `None` for unknown codes.
+    #[must_use]
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0x01 => Some(Self::Overload),

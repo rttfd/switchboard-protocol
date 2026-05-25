@@ -15,6 +15,8 @@ pub enum RelayChannel {
 }
 
 impl RelayChannel {
+    /// Parse a relay channel index. Returns `None` for out-of-range values.
+    #[must_use]
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0 => Some(Self::Ch0),
@@ -41,6 +43,8 @@ pub enum AdcChannel {
 }
 
 impl AdcChannel {
+    /// Parse an ADC channel index. Returns `None` for out-of-range values.
+    #[must_use]
     pub fn from_u8(v: u8) -> Option<Self> {
         match v {
             0 => Some(Self::Ch0),

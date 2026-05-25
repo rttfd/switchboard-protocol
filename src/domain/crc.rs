@@ -3,10 +3,11 @@
 /// Compute CRC-16/XMODEM over a byte slice.
 ///
 /// Polynomial: 0x1021, init: 0x0000, no final XOR.
+#[must_use]
 pub fn crc16(data: &[u8]) -> u16 {
     let mut crc: u16 = 0x0000;
     for &byte in data {
-        crc ^= (byte as u16) << 8;
+        crc ^= u16::from(byte) << 8;
         for _ in 0..8 {
             if crc & 0x8000 != 0 {
                 crc = (crc << 1) ^ 0x1021;
