@@ -24,8 +24,79 @@ pub enum DecodeError {
     PayloadTooLong,
 }
 
+/// Port interface for SP1 frame encoding.
+pub trait FrameEncoder {
+    /// Encode request frame into `buf`, returning encoded size.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
+    fn encode_request(
+        cmd: Command,
+        payload: &[u8],
+        buf: &mut [u8],
+    ) -> Result<usize, EncodeError>;
+
+    /// Encode response frame into `buf`, returning encoded size.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
+    fn encode_response(
+        cmd: Command,
+        payload: &[u8],
+        buf: &mut [u8],
+    ) -> Result<usize, EncodeError>;
+
+    /// Encode error response frame into `buf`, returning encoded size.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
+    fn encode_error(
+        cmd: Command,
+        payload: &[u8],
+        buf: &mut [u8],
+    ) -> Result<usize, EncodeError>;
+}
+
+/// Port interface for SP1 streaming frame decoding.
+pub trait FrameDecoder {
+    /// Reset decoder state.
+    fn reset(&mut self);
+
+    /// Feed one byte into decoder state machine.
+    fn feed(&mut self, byte: u8) -> Option<Result<Frame, DecodeError>>;
+}
+
 /// Stateless frame encoder.
 pub struct Encoder;
+
+impl FrameEncoder for Encoder {
+    fn encode_request(
+        cmd: Command,
+        payload: &[u8],
+        buf: &mut [u8],
+    ) -> Result<usize, EncodeError> {
+        Self::encode_request(cmd, payload, buf)
+    }
+
+    fn encode_response(
+        cmd: Command,
+        payload: &[u8],
+        buf: &mut [u8],
+    ) -> Result<usize, EncodeError> {
+        Self::encode_response(cmd, payload, buf)
+    }
+
+    fn encode_error(
+        cmd: Command,
+        payload: &[u8],
+        buf: &mut [u8],
+    ) -> Result<usize, EncodeError> {
+        Self::encode_error(cmd, payload, buf)
+    }
+}
 
 impl Encoder {
     /// Encode a request frame.
@@ -141,6 +212,16 @@ pub struct Decoder {
     buf: [u8; MAX_FRAME],
     pos: usize,
     crc_lo: u8,
+}
+
+impl FrameDecoder for Decoder {
+    fn reset(&mut self) {
+        Self::reset(self);
+    }
+
+    fn feed(&mut self, byte: u8) -> Option<Result<Frame, DecodeError>> {
+        Self::feed(self, byte)
+    }
 }
 
 impl Decoder {
