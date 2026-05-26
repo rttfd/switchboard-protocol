@@ -22,7 +22,7 @@ fn arb_command() -> impl Strategy<Value = Command> {
     ]
 }
 
-/// Generate an arbitrary payload (0..=MAX_PAYLOAD bytes).
+/// Generate an arbitrary payload (`0..=MAX_PAYLOAD` bytes).
 fn arb_payload() -> impl Strategy<Value = Vec<u8>> {
     prop::collection::vec(any::<u8>(), 0..=MAX_PAYLOAD)
 }
@@ -33,7 +33,13 @@ proptest! {
     #[test]
     fn request_roundtrip(cmd in arb_command(), payload in arb_payload()) {
         let mut buf = [0u8; 257];
-        let n = Encoder::encode_request(cmd, &payload, &mut buf).unwrap();
+        let n = match Encoder::encode_request(cmd, &payload, &mut buf) {
+            Ok(n) => n,
+            Err(e) => {
+                prop_assert!(false, "encode_request failed unexpectedly: {e:?}");
+                return Ok(());
+            }
+        };
 
         let mut decoder = Decoder::new();
         let mut result = None;
@@ -43,7 +49,17 @@ proptest! {
             }
         }
 
-        let frame = result.expect("should produce a frame").expect("decode should succeed");
+        let Some(result) = result else {
+            prop_assert!(false, "decoder did not produce a frame");
+            return Ok(());
+        };
+        let frame = match result {
+            Ok(frame) => frame,
+            Err(e) => {
+                prop_assert!(false, "decode failed unexpectedly: {e:?}");
+                return Ok(());
+            }
+        };
         prop_assert_eq!(frame.kind, FrameKind::Request);
         prop_assert_eq!(frame.command, cmd);
         prop_assert_eq!(frame.payload(), payload.as_slice());
@@ -54,7 +70,13 @@ proptest! {
     #[test]
     fn response_roundtrip(cmd in arb_command(), payload in arb_payload()) {
         let mut buf = [0u8; 257];
-        let n = Encoder::encode_response(cmd, &payload, &mut buf).unwrap();
+        let n = match Encoder::encode_response(cmd, &payload, &mut buf) {
+            Ok(n) => n,
+            Err(e) => {
+                prop_assert!(false, "encode_response failed unexpectedly: {e:?}");
+                return Ok(());
+            }
+        };
 
         let mut decoder = Decoder::new();
         let mut result = None;
@@ -64,7 +86,17 @@ proptest! {
             }
         }
 
-        let frame = result.expect("should produce a frame").expect("decode should succeed");
+        let Some(result) = result else {
+            prop_assert!(false, "decoder did not produce a frame");
+            return Ok(());
+        };
+        let frame = match result {
+            Ok(frame) => frame,
+            Err(e) => {
+                prop_assert!(false, "decode failed unexpectedly: {e:?}");
+                return Ok(());
+            }
+        };
         prop_assert_eq!(frame.kind, FrameKind::Response);
         prop_assert_eq!(frame.command, cmd);
         prop_assert_eq!(frame.payload(), payload.as_slice());
@@ -81,7 +113,13 @@ proptest! {
         payload in arb_payload(),
     ) {
         let mut buf = [0u8; 257];
-        let n = Encoder::encode_request(cmd, &payload, &mut buf).unwrap();
+        let n = match Encoder::encode_request(cmd, &payload, &mut buf) {
+            Ok(n) => n,
+            Err(e) => {
+                prop_assert!(false, "encode_request failed unexpectedly: {e:?}");
+                return Ok(());
+            }
+        };
 
         let mut stream = garbage;
         stream.extend_from_slice(&buf[..n]);
@@ -94,7 +132,17 @@ proptest! {
             }
         }
 
-        let frame = result.expect("should produce a frame").expect("decode should succeed");
+        let Some(result) = result else {
+            prop_assert!(false, "decoder did not produce a frame");
+            return Ok(());
+        };
+        let frame = match result {
+            Ok(frame) => frame,
+            Err(e) => {
+                prop_assert!(false, "decode failed unexpectedly: {e:?}");
+                return Ok(());
+            }
+        };
         prop_assert_eq!(frame.command, cmd);
         prop_assert_eq!(frame.payload(), payload.as_slice());
     }
@@ -107,7 +155,13 @@ proptest! {
         bit in 0u8..16,
     ) {
         let mut buf = [0u8; 257];
-        let n = Encoder::encode_request(cmd, &payload, &mut buf).unwrap();
+        let n = match Encoder::encode_request(cmd, &payload, &mut buf) {
+            Ok(n) => n,
+            Err(e) => {
+                prop_assert!(false, "encode_request failed unexpectedly: {e:?}");
+                return Ok(());
+            }
+        };
 
         // Corrupt one bit in the 2-byte CRC
         let crc_offset = n - 2 + usize::from(bit / 8);
@@ -121,7 +175,17 @@ proptest! {
             }
         }
 
-        let err = result.expect("should produce a result").expect_err("should be an error");
+        let Some(result) = result else {
+            prop_assert!(false, "decoder did not produce a result");
+            return Ok(());
+        };
+        let err = match result {
+            Ok(frame) => {
+                prop_assert!(false, "expected CRC error, got frame: {frame:?}");
+                return Ok(());
+            }
+            Err(err) => err,
+        };
         prop_assert_eq!(err, DecodeError::BadCrc);
     }
 
@@ -134,7 +198,13 @@ proptest! {
         let mut buf = [0u8; 257];
 
         for &cmd in &cmds {
-            let n = Encoder::encode_request(cmd, &[], &mut buf).unwrap();
+            let n = match Encoder::encode_request(cmd, &[], &mut buf) {
+                Ok(n) => n,
+                Err(e) => {
+                    prop_assert!(false, "encode_request failed unexpectedly: {e:?}");
+                    return Ok(());
+                }
+            };
             stream.extend_from_slice(&buf[..n]);
         }
 
