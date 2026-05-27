@@ -31,33 +31,21 @@ pub trait FrameEncoder {
     /// # Errors
     ///
     /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
-    fn encode_request(
-        cmd: Command,
-        payload: &[u8],
-        buf: &mut [u8],
-    ) -> Result<usize, EncodeError>;
+    fn encode_request(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError>;
 
     /// Encode response frame into `buf`, returning encoded size.
     ///
     /// # Errors
     ///
     /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
-    fn encode_response(
-        cmd: Command,
-        payload: &[u8],
-        buf: &mut [u8],
-    ) -> Result<usize, EncodeError>;
+    fn encode_response(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError>;
 
     /// Encode error response frame into `buf`, returning encoded size.
     ///
     /// # Errors
     ///
     /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
-    fn encode_error(
-        cmd: Command,
-        payload: &[u8],
-        buf: &mut [u8],
-    ) -> Result<usize, EncodeError>;
+    fn encode_error(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError>;
 }
 
 /// Port interface for SP1 streaming frame decoding.
@@ -73,27 +61,15 @@ pub trait FrameDecoder {
 pub struct Encoder;
 
 impl FrameEncoder for Encoder {
-    fn encode_request(
-        cmd: Command,
-        payload: &[u8],
-        buf: &mut [u8],
-    ) -> Result<usize, EncodeError> {
+    fn encode_request(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError> {
         Self::encode_request(cmd, payload, buf)
     }
 
-    fn encode_response(
-        cmd: Command,
-        payload: &[u8],
-        buf: &mut [u8],
-    ) -> Result<usize, EncodeError> {
+    fn encode_response(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError> {
         Self::encode_response(cmd, payload, buf)
     }
 
-    fn encode_error(
-        cmd: Command,
-        payload: &[u8],
-        buf: &mut [u8],
-    ) -> Result<usize, EncodeError> {
+    fn encode_error(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError> {
         Self::encode_error(cmd, payload, buf)
     }
 }
@@ -356,7 +332,9 @@ mod tests {
             }
         }
 
-        let frame = result.expect("should produce a frame").expect("should be Ok");
+        let frame = result
+            .expect("should produce a frame")
+            .expect("should be Ok");
         assert_eq!(frame.kind, FrameKind::Request);
         assert_eq!(frame.command, Command::Ping);
         assert_eq!(frame.payload_len, 0);

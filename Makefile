@@ -1,6 +1,6 @@
 # Switchboard Protocol Makefile
 
-.PHONY: build test clippy fmt check clean
+.PHONY: build test clippy fmt check ci clean
 
 build:
 	cargo build
@@ -11,11 +11,21 @@ test:
 clippy:
 	cargo clippy
 
+clippy-pedantic:
+	cargo clippy -- -W clippy::pedantic
+
 fmt:
 	cargo fmt
 
 # Build + clippy + test
 check: clippy test
+
+# CI quality gate
+ci:
+	cargo check
+	cargo fmt --check
+	cargo clippy -- -W clippy::pedantic
+	cargo test
 
 clean:
 	cargo clean

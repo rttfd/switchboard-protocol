@@ -91,7 +91,10 @@ mod tests {
 
         let decoded = DeviceStatus::from_bytes(&buf).unwrap();
         assert_eq!(decoded.uptime_ms, 12345);
-        assert_eq!(decoded.relays, [true, false, true, false, false, true, false, true]);
+        assert_eq!(
+            decoded.relays,
+            [true, false, true, false, false, true, false, true]
+        );
         assert_eq!(decoded.adc_last, [100, -200, 300, -400]);
         assert_eq!(decoded.flags, 0x03);
     }
