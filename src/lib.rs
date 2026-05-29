@@ -11,23 +11,14 @@
 #[cfg(test)]
 extern crate alloc;
 
-#[path = "domain/channel.rs"]
 mod channel;
-#[path = "ports/codec.rs"]
 mod codec;
-#[path = "domain/command.rs"]
 mod command;
-#[path = "domain/crc.rs"]
 mod crc;
-#[path = "domain/error.rs"]
 mod error;
-#[path = "domain/frame.rs"]
 mod frame;
-#[path = "domain/gain.rs"]
 mod gain;
-#[path = "domain/rate.rs"]
 mod rate;
-#[path = "domain/status.rs"]
 mod status;
 
 pub use channel::{AdcChannel, RelayChannel};
