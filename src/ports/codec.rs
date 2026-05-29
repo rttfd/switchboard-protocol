@@ -1,8 +1,8 @@
 //! Frame encoder and streaming decoder.
 
-use crate::domain::command::Command;
-use crate::domain::crc::crc16;
-use crate::domain::frame::{Frame, FrameKind, MAX_FRAME, MAX_PAYLOAD, REQUEST_SYNC, RESPONSE_SYNC};
+use crate::command::Command;
+use crate::crc::crc16;
+use crate::frame::{Frame, FrameKind, MAX_FRAME, MAX_PAYLOAD, REQUEST_SYNC, RESPONSE_SYNC};
 
 /// Encoding errors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,55 +24,8 @@ pub enum DecodeError {
     PayloadTooLong,
 }
 
-/// Port interface for SP1 frame encoding.
-pub trait FrameEncoder {
-    /// Encode request frame into `buf`, returning encoded size.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
-    fn encode_request(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError>;
-
-    /// Encode response frame into `buf`, returning encoded size.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
-    fn encode_response(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError>;
-
-    /// Encode error response frame into `buf`, returning encoded size.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EncodeError`] when payload is too long or `buf` is too small.
-    fn encode_error(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError>;
-}
-
-/// Port interface for SP1 streaming frame decoding.
-pub trait FrameDecoder {
-    /// Reset decoder state.
-    fn reset(&mut self);
-
-    /// Feed one byte into decoder state machine.
-    fn feed(&mut self, byte: u8) -> Option<Result<Frame, DecodeError>>;
-}
-
 /// Stateless frame encoder.
 pub struct Encoder;
-
-impl FrameEncoder for Encoder {
-    fn encode_request(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError> {
-        Self::encode_request(cmd, payload, buf)
-    }
-
-    fn encode_response(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError> {
-        Self::encode_response(cmd, payload, buf)
-    }
-
-    fn encode_error(cmd: Command, payload: &[u8], buf: &mut [u8]) -> Result<usize, EncodeError> {
-        Self::encode_error(cmd, payload, buf)
-    }
-}
 
 impl Encoder {
     /// Encode a request frame.
@@ -114,7 +67,7 @@ impl Encoder {
         payload: &[u8],
         buf: &mut [u8],
     ) -> Result<usize, EncodeError> {
-        let cmd_byte = (cmd as u8) | crate::domain::command::ERROR_BIT;
+        let cmd_byte = (cmd as u8) | crate::command::ERROR_BIT;
         Self::encode_raw(RESPONSE_SYNC, cmd_byte, payload, buf)
     }
 
@@ -188,16 +141,6 @@ pub struct Decoder {
     buf: [u8; MAX_FRAME],
     pos: usize,
     crc_lo: u8,
-}
-
-impl FrameDecoder for Decoder {
-    fn reset(&mut self) {
-        Self::reset(self);
-    }
-
-    fn feed(&mut self, byte: u8) -> Option<Result<Frame, DecodeError>> {
-        Self::feed(self, byte)
-    }
 }
 
 impl Decoder {
@@ -286,7 +229,7 @@ impl Decoder {
                 let command = if let Some(cmd) = Command::from_u8(self.cmd_byte) {
                     cmd
                 } else if kind == FrameKind::Response {
-                    let stripped = self.cmd_byte & !crate::domain::command::ERROR_BIT;
+                    let stripped = self.cmd_byte & !crate::command::ERROR_BIT;
                     let Some(cmd) = Command::from_u8(stripped) else {
                         return Some(Err(DecodeError::UnknownCommand));
                     };
