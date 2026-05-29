@@ -1,6 +1,6 @@
 //! SP1 frame structure.
 
-use crate::domain::command::Command;
+use crate::command::Command;
 
 /// Request sync byte.
 pub const REQUEST_SYNC: u8 = 0xAA;
@@ -64,7 +64,6 @@ impl Frame {
     /// True if this is an error response (bit 7 set on CMD).
     #[must_use]
     pub fn is_error(&self) -> bool {
-        self.kind == FrameKind::Response
-            && (self.command as u8) & crate::domain::command::ERROR_BIT != 0
+        self.kind == FrameKind::Response && (self.command as u8) & crate::command::ERROR_BIT != 0
     }
 }

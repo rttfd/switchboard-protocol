@@ -9,11 +9,11 @@ Shared SP1 wire protocol crate for firmware and desktop.
 - Validates CRC-16 checksums.
 - Provides streaming codec behavior used by adapters.
 
-## Architecture
+## Source layout
 
-- `src/domain`: wire-level domain types
-- `src/ports`: codec interfaces (encoder/decoder traits)
-- `src/adapters`: concrete codec implementations
+- `src/`: protocol types and codec concerns, split by file
+- `src/*.rs`: command, frame, error, gain, rate, status, and CRC definitions
+- `src/codec.rs`: encoder/decoder implementation
 - `tests`: integration and property tests
 
 This crate is `no_std` friendly and intended to be shared across targets.

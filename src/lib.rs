@@ -11,14 +11,21 @@
 #[cfg(test)]
 extern crate alloc;
 
-pub mod domain;
-pub mod ports;
+mod channel;
+mod codec;
+mod command;
+mod crc;
+mod error;
+mod frame;
+mod gain;
+mod rate;
+mod status;
 
-pub use domain::channel::{AdcChannel, RelayChannel};
-pub use domain::command::Command;
-pub use domain::error::ErrorCode;
-pub use domain::frame::{Frame, FrameKind, MAX_FRAME, MAX_PAYLOAD, REQUEST_SYNC, RESPONSE_SYNC};
-pub use domain::gain::AdcGain;
-pub use domain::rate::AdcRate;
-pub use domain::status::DeviceStatus;
-pub use ports::codec::{DecodeError, Decoder, EncodeError, Encoder};
+pub use channel::{AdcChannel, RelayChannel};
+pub use codec::{DecodeError, Decoder, EncodeError, Encoder};
+pub use command::Command;
+pub use error::ErrorCode;
+pub use frame::{Frame, FrameKind, MAX_FRAME, MAX_PAYLOAD, REQUEST_SYNC, RESPONSE_SYNC};
+pub use gain::AdcGain;
+pub use rate::AdcRate;
+pub use status::DeviceStatus;
