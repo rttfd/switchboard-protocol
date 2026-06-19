@@ -6,6 +6,13 @@ The format is based on Keep a Changelog and this project stays on `0.1.x`.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-06-19
+
+### Fixed
+- Preserved error response metadata in `Frame` by keeping the command error bit during decoding.
+- Added codec tests for normal, error, and unsolicited-error responses.
+- Made the control serial adapter return typed device errors instead of treating error payloads as successful responses.
+
 ### Changed
 - Refactored the public surface to use file-level concerns instead of explicit domain and ports modules.
 - Removed the unused codec traits and kept only the concrete encoder/decoder helpers.
@@ -22,6 +29,7 @@ The format is based on Keep a Changelog and this project stays on `0.1.x`.
 ### Added
 - Initial SP1 protocol crate release.
 
-[Unreleased]: https://github.com/rttfd/switchboard-protocol/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/rttfd/switchboard-protocol/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/rttfd/switchboard-protocol/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/rttfd/switchboard-protocol/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/rttfd/switchboard-protocol/releases/tag/v0.1.0
