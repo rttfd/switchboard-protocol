@@ -28,6 +28,7 @@ pub struct Frame {
     pub command: Command,
     pub payload_len: u8,
     pub payload: [u8; MAX_PAYLOAD],
+    error: bool,
 }
 
 impl Frame {
@@ -39,7 +40,12 @@ impl Frame {
             command,
             payload_len: 0,
             payload: [0u8; MAX_PAYLOAD],
+            error: false,
         }
+    }
+
+    pub(crate) fn set_error(&mut self, error: bool) {
+        self.error = error;
     }
 
     /// Get the payload as a slice.
@@ -64,6 +70,6 @@ impl Frame {
     /// True if this is an error response (bit 7 set on CMD).
     #[must_use]
     pub fn is_error(&self) -> bool {
-        self.kind == FrameKind::Response && (self.command as u8) & crate::command::ERROR_BIT != 0
+        self.kind == FrameKind::Response && self.error
     }
 }

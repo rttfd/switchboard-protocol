@@ -224,21 +224,22 @@ impl Decoder {
                 } else {
                     FrameKind::Response
                 };
-
-                // Try raw command byte first, then strip ERROR_BIT for error responses
-                let command = if let Some(cmd) = Command::from_u8(self.cmd_byte) {
-                    cmd
-                } else if kind == FrameKind::Response {
-                    let stripped = self.cmd_byte & !crate::command::ERROR_BIT;
-                    let Some(cmd) = Command::from_u8(stripped) else {
+                let (command, is_error) = if let Some(command) = Command::from_u8(self.cmd_byte) {
+                    (command, false)
+                } else if kind == FrameKind::Response
+                    && self.cmd_byte & crate::command::ERROR_BIT != 0
+                {
+                    let command_byte = self.cmd_byte & !crate::command::ERROR_BIT;
+                    let Some(command) = Command::from_u8(command_byte) else {
                         return Some(Err(DecodeError::UnknownCommand));
                     };
-                    cmd
+                    (command, true)
                 } else {
                     return Some(Err(DecodeError::UnknownCommand));
                 };
 
                 let mut frame = Frame::new(kind, command);
+                frame.set_error(is_error);
                 let payload_data = &self.buf[2..2 + usize::from(self.len)];
                 frame.set_payload(payload_data);
 
@@ -319,6 +320,55 @@ mod tests {
         assert_eq!(frame.kind, FrameKind::Response);
         assert_eq!(frame.command, Command::Ping);
         assert_eq!(frame.payload(), &[0x00]);
+        assert!(!frame.is_error());
+    }
+
+    #[test]
+    fn encode_decode_error_response_preserves_error_bit() {
+        let mut buf = [0u8; MAX_FRAME];
+        let n = Encoder::encode_error(
+            Command::AdcRead,
+            &[crate::ErrorCode::AdcNotFound as u8],
+            &mut buf,
+        )
+        .unwrap();
+
+        let mut decoder = Decoder::new();
+        let mut result = None;
+        for &byte in &buf[..n] {
+            if let Some(r) = decoder.feed(byte) {
+                result = Some(r);
+            }
+        }
+
+        let frame = result.expect("frame").expect("ok");
+        assert_eq!(frame.kind, FrameKind::Response);
+        assert_eq!(frame.command, Command::AdcRead);
+        assert_eq!(frame.payload(), &[crate::ErrorCode::AdcNotFound as u8]);
+        assert!(frame.is_error());
+    }
+
+    #[test]
+    fn unsolicited_error_command_is_not_a_command_error_response() {
+        let mut buf = [0u8; MAX_FRAME];
+        let n = Encoder::encode_response(
+            Command::Error,
+            &[crate::ErrorCode::Internal as u8],
+            &mut buf,
+        )
+        .unwrap();
+
+        let mut decoder = Decoder::new();
+        let mut result = None;
+        for &byte in &buf[..n] {
+            if let Some(r) = decoder.feed(byte) {
+                result = Some(r);
+            }
+        }
+
+        let frame = result.expect("frame").expect("ok");
+        assert_eq!(frame.command, Command::Error);
+        assert!(!frame.is_error());
     }
 
     #[test]
